@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Batter Up! | A Baseball Hitting Game</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #f4eedf;
+    color: #1d2733;
+    font-family: "Segoe UI", Helvetica, Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+  }
+  .topbar {
+    width: 100%;
+    background: #0c2340;
+    padding: 12px 24px;
+  }
+  .topbar a { color: #f4eedf; text-decoration: none; font-weight: bold; }
+  .topbar a:hover { text-decoration: underline; }
+  h1 {
+    font-family: Georgia, serif;
+    color: #0c2340;
+    margin: 22px 0 4px;
+    font-size: 2.4rem;
+  }
+  .sub { margin: 0 0 16px; color: #5b6573; }
+  .game {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 0 16px 30px;
+  }
+  canvas {
+    background: #2f6a2c;
+    border-radius: 10px;
+    border: 4px solid #0c2340;
+    max-width: 100%;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .panel {
+    width: 260px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .scoreboard {
+    background: #0c2340;
+    color: #f4d35e;
+    border-radius: 10px;
+    padding: 16px;
+    font-family: "Courier New", monospace;
+  }
+  .row { display: flex; justify-content: space-between; font-size: 1.1rem; margin: 4px 0; }
+  .row b { color: #ffffff; }
+  .dots span {
+    display: inline-block; width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid #f4d35e; margin-left: 4px;
+  }
+  .dots span.on { background: #f4d35e; }
+  .dots.strikes span.on { background: #e5484d; border-color: #e5484d; }
+  .dots.outs span.on { background: #e5484d; border-color: #e5484d; }
+  .bases { position: relative; width: 90px; height: 90px; margin: 10px auto 0; }
+  .base {
+    position: absolute; width: 22px; height: 22px; background: transparent;
+    border: 2px solid #f4d35e; transform: rotate(45deg);
+  }
+  .base.on { background: #f4d35e; }
+  .b1 { right: 6px; top: 34px; } .b2 { left: 34px; top: 4px; } .b3 { left: 6px; top: 34px; }
+  .message {
+    background: #ffffff;
+    border-left: 6px solid #c8102e;
+    border-radius: 6px;
+    padding: 12px 14px;
+    min-height: 64px;
+    font-weight: bold;
+    font-size: 1.05rem;
+  }
+  .message small { display: block; font-weight: normal; color: #5b6573; margin-top: 4px; }
+  button {
+    background: #c8102e; color: #fff; border: none; border-radius: 30px;
+    padding: 12px 20px; font-size: 1rem; font-weight: bold; cursor: pointer;
+  }
+  button:hover { background: #0c2340; }
+  button.secondary { background: #2f6a2c; }
+  .help { font-size: 0.9rem; color: #3b4652; line-height: 1.5; }
+  .help kbd {
+    background: #fff; border: 1px solid #ccc; border-radius: 4px; padding: 1px 6px;
+    font-family: inherit;
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar"><a href="index.html">&larr; Back to Between the Lines</a></div>
+
+<h1>Batter Up!</h1>
+<p class="sub">You get one inning. Score as many runs as you can before 3 outs.</p>
+
+<div class="game">
+  <canvas id="field" width="360" height="480"></canvas>
+
+  <div class="panel">
+    <div class="scoreboard">
+      <div class="row"><span>RUNS</span><b id="runs">0</b></div>
+      <div class="row"><span>BEST</span><b id="best">0</b></div>
+      <div class="row"><span>BALLS</span><span class="dots" id="balls"></span></div>
+      <div class="row"><span>STRIKES</span><span class="dots strikes" id="strikes"></span></div>
+      <div class="row"><span>OUTS</span><span class="dots outs" id="outs"></span></div>
+      <div class="bases">
+        <div class="base b2" id="base2"></div>
+        <div class="base b3" id="base3"></div>
+        <div class="base b1" id="base1"></div>
+      </div>
+    </div>
+
+    <div class="message" id="message">Press Pitch to start.<small>Then swing when the ball reaches the plate.</small></div>
+
+    <button id="pitchBtn">Pitch!</button>
+    <button id="newBtn" class="secondary">New Game</button>
+
+    <div class="help">
+      <b>How to play</b><br>
+      Swing with <kbd>Space</kbd>, a click, or a tap on the field.<br>
+      Perfect timing hits a home run. Lay off pitches outside the box: 4 balls is a walk.<br>
+      Watch for the slow changeup and the breaking curveball.
+    </div>
+  </div>
+</div>
+
+<script>
+  const canvas = document.getElementById("field");
+  const ctx = canvas.getContext("2d");
+
+  const MOUND = { x: 180, y: 120 };
+  const PLATE = { x: 180, y: 420 };
+  const SWEET = 0.92;          // the moment (0 to 1) when the ball is over the plate
+  const ZONE_HALF = 26;        // half-width of the strike zone in pixels
+
+  const PITCHES = [
+    { name: "Fastball",  ms: 650,  curve: 0 },
+    { name: "Changeup",  ms: 1000, curve: 0 },
+    { name: "Curveball", ms: 820,  curve: 1 },
+    { name: "Slider",    ms: 740,  curve: -1 }
+  ];
+
+  let state;
+  let best = 0;
+  try { best = Number(localStorage.getItem("batterUpBest")) || 0; } catch (e) {}
+
+  function newGame() {
+    state = {
+      runs: 0, balls: 0, strikes: 0, outs: 0,
+      bases: [false, false, false],
+      pitch: null,          // the pitch in flight
+      swing: null,          // time of the current swing animation
+      flash: null,          // text that flashes on the field
+      over: false
+    };
+    say("Press Pitch to start.", "Then swing when the ball reaches the plate.");
+    updateBoard();
+  }
+
+  function say(main, detail) {
+    document.getElementById("message").innerHTML = main + (detail ? "<small>" + detail + "</small>" : "");
+  }
+
+  function dots(id, count, max) {
+    let html = "";
+    for (let i = 0; i < max; i++) html += '<span class="' + (i < count ? "on" : "") + '"></span>';
+    document.getElementById(id).innerHTML = html;
+  }
+
+  function updateBoard() {
+    document.getElementById("runs").textContent = state.runs;
+    document.getElementById("best").textContent = best;
+    dots("balls", state.balls, 3);
+    dots("strikes", state.strikes, 2);
+    dots("outs", state.outs, 2);
+    for (let i = 0; i < 3; i++) {
+      document.getElementById("base" + (i + 1)).classList.toggle("on", state.bases[i]);
+    }
+    document.getElementById("pitchBtn").disabled = state.over;
+  }
+
+  function throwPitch() {
+    if (state.over || state.pitch) return;
+    const type = PITCHES[Math.floor(Math.random() * PITCHES.length)];
+    const inZone = Math.random() < 0.68;
+    let endX = PLATE.x + (Math.random() * 2 - 1) * (ZONE_HALF - 6);
+    if (!inZone) endX = PLATE.x + (Math.random() < 0.5 ? -1 : 1) * (ZONE_HALF + 18 + Math.random() * 30);
+    state.pitch = { type, inZone, endX, start: performance.now(), swung: false };
+    state.flash = null;
+    say("Here comes the pitch...", "");
+  }
+
+  function ballPosition(p, now) {
+    const t = Math.min((now - p.start) / p.type.ms, 1.05);
+    const bend = p.type.curve * 40 * Math.sin(t * Math.PI) * t;
+    return {
+      t,
+      x: MOUND.x + (p.endX - MOUND.x) * t + bend,
+      y: MOUND.y + (PLATE.y + 10 - MOUND.y) * t,
+      r: 5 + t * 5
+    };
+  }
+
+  function swing() {
+    if (state.over) return;
+    if (!state.pitch) { throwPitch(); return; }
+    if (state.pitch.swung) return;
+    const p = state.pitch;
+    p.swung = true;
+    state.swing = performance.now();
+    const t = (performance.now() - p.start) / p.type.ms;
+    const off = Math.abs(t - SWEET);
+    const timing = t < SWEET ? "early" : "late";
+
+    if (!p.inZone) {
+      if (off < 0.04) return endPitch("foul", "Foul ball! You chased a " + p.type.name.toLowerCase() + " off the plate.");
+      return endPitch("strike", "Swing and a miss on a pitch outside the zone.");
+    }
+    if (off < 0.02) return endPitch("hit", "GONE! A home run on the " + p.type.name.toLowerCase() + "!", 4);
+    if (off < 0.035) return endPitch("hit", "Rocket into the gap. Double!", 2);
+    if (off < 0.06) {
+      if (Math.random() < 0.55) return endPitch("hit", "Line drive single!", 1);
+      return endPitch("out", "Solid contact, but it's caught. Out.");
+    }
+    if (off < 0.1) return endPitch("foul", "Fouled it off. A little " + timing + ".");
+    return endPitch("strike", "Swing and a miss. Way too " + timing + ".");
+  }
+
+  function endPitch(result, text, bases) {
+    const p = state.pitch;
+    state.pitch = null;
+    let detail = p.type.name + ", " + (p.inZone ? "in the zone" : "outside");
+
+    if (result === "ball") {
+      state.balls++;
+      if (state.balls === 4) { walk(); text = "Ball four. Take your base!"; }
+    } else if (result === "strike") {
+      state.strikes++;
+      if (state.strikes === 3) { out(); text += " Strike three!"; }
+    } else if (result === "foul") {
+      if (state.strikes < 2) state.strikes++;
+    } else if (result === "out") {
+      out();
+    } else if (result === "hit") {
+      advance(bases);
+      resetCount();
+    }
+
+    let label = { ball: "BALL", strike: "STRIKE", foul: "FOUL", out: "OUT!" }[result];
+    if (result === "hit") label = bases === 4 ? "HOME RUN!" : bases === 2 ? "DOUBLE!" : "SINGLE!";
+    if (result === "ball" && text.startsWith("Ball four")) label = "WALK!";
+    if (result === "strike" && text.endsWith("Strike three!")) label = "STRIKEOUT!";
+    state.flash = { text: label, at: performance.now(), good: result === "hit" };
+
+    if (state.outs >= 3) {
+      state.over = true;
+      let record = "";
+      if (state.runs > best) {
+        best = state.runs;
+        record = " New personal best!";
+        try { localStorage.setItem("batterUpBest", best); } catch (e) {}
+      }
+      say("That's the inning! You scored " + state.runs + " run" + (state.runs === 1 ? "" : "s") + "." + record,
+          "Press New Game to play again.");
+    } else {
+      say(text, detail);
+    }
+    updateBoard();
+  }
+
+  function resetCount() { state.balls = 0; state.strikes = 0; }
+
+  function out() { state.outs++; resetCount(); }
+
+  function walk() {
+    const b = state.bases;
+    if (b[0] && b[1] && b[2]) state.runs++;
+    if (b[0] && b[1]) b[2] = true;
+    if (b[0]) b[1] = true;
+    b[0] = true;
+    resetCount();
+  }
+
+  function advance(n) {
+    const b = state.bases;
+    for (let i = 2; i >= 0; i--) {
+      if (b[i]) {
+        b[i] = false;
+        if (i + n >= 3) state.runs++;
+        else b[i + n] = true;
+      }
+    }
+    if (n >= 4) state.runs++;
+    else b[n - 1] = true;
+  }
+
+  // ---------- Drawing ----------
+  function drawField() {
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = i % 2 ? "#2f6a2c" : "#367532";
+      ctx.fillRect(i * 45, 0, 45, canvas.height);
+    }
+    ctx.fillStyle = "#c4915e";
+    ctx.beginPath(); ctx.ellipse(MOUND.x, MOUND.y, 34, 16, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.fillRect(MOUND.x - 10, MOUND.y - 2, 20, 4);
+
+    ctx.fillStyle = "#c4915e";
+    ctx.beginPath(); ctx.ellipse(PLATE.x, PLATE.y + 10, 90, 44, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.strokeStyle = "rgba(255,255,255,0.75)";
+    ctx.setLineDash([6, 5]); ctx.lineWidth = 2;
+    ctx.strokeRect(PLATE.x - ZONE_HALF, PLATE.y - 40, ZONE_HALF * 2, 54);
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.moveTo(PLATE.x - 14, PLATE.y + 20); ctx.lineTo(PLATE.x + 14, PLATE.y + 20);
+    ctx.lineTo(PLATE.x + 14, PLATE.y + 28); ctx.lineTo(PLATE.x, PLATE.y + 36);
+    ctx.lineTo(PLATE.x - 14, PLATE.y + 28); ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = "#0c2340";
+    ctx.beginPath(); ctx.arc(MOUND.x, MOUND.y - 26, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(MOUND.x - 9, MOUND.y - 16, 18, 22);
+  }
+
+  function drawBat(now) {
+    let angle = -2.3;
+    if (state.swing) {
+      const k = Math.min((now - state.swing) / 160, 1);
+      angle = -2.3 + k * 2.9;
+      if (now - state.swing > 420) state.swing = null;
+    }
+    const pivot = { x: PLATE.x + 52, y: PLATE.y + 6 };
+    ctx.save();
+    ctx.translate(pivot.x, pivot.y);
+    ctx.rotate(angle);
+    ctx.fillStyle = "#b5753b";
+    ctx.beginPath();
+    ctx.moveTo(0, -3); ctx.lineTo(70, -7); ctx.lineTo(74, 0); ctx.lineTo(70, 7); ctx.lineTo(0, 3);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBall(now) {
+    const p = state.pitch;
+    if (!p) return;
+    const pos = ballPosition(p, now);
+    ctx.fillStyle = "rgba(0,0,0,0.25)";
+    ctx.beginPath(); ctx.ellipse(pos.x, pos.y + 14, pos.r, pos.r / 3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.arc(pos.x, pos.y, pos.r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#c8102e"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(pos.x - pos.r * 0.6, pos.y, pos.r * 0.7, -0.9, 0.9); ctx.stroke();
+
+    if (pos.t >= 1.05) {
+      if (p.swung) { state.pitch = null; return; }
+      if (p.inZone) endPitch("strike", "Strike! You watched that " + p.type.name.toLowerCase() + " go by.");
+      else endPitch("ball", "Ball. Good eye!");
+    }
+  }
+
+  function drawFlash(now) {
+    const f = state.flash;
+    if (!f) return;
+    const age = now - f.at;
+    if (age > 1300) { state.flash = null; return; }
+    ctx.globalAlpha = 1 - age / 1300;
+    ctx.font = "bold 40px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = "#0c2340";
+    ctx.strokeText(f.text, 180, 260 - age / 40);
+    ctx.fillStyle = f.good ? "#f4d35e" : "#ffffff";
+    ctx.fillText(f.text, 180, 260 - age / 40);
+    ctx.globalAlpha = 1;
+  }
+
+  function loop(now) {
+    drawField();
+    drawBall(now);
+    drawBat(now);
+    drawFlash(now);
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- Controls ----------
+  document.getElementById("pitchBtn").addEventListener("click", throwPitch);
+  document.getElementById("newBtn").addEventListener("click", newGame);
+  canvas.addEventListener("pointerdown", swing);
+  document.addEventListener("keydown", (e) => {
+    if (e.code === "Space") { e.preventDefault(); swing(); }
+  });
+
+  newGame();
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>
