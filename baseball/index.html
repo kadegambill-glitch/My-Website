@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Between the Lines | A Love Letter to Baseball</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="topbar" id="top">
+    <a class="home-link" href="../index.html">&larr; Back to my professional site</a>
+    <nav class="jump-links">
+      <a href="#basics">The Basics</a>
+      <a href="#positions">Positions</a>
+      <a href="#video">Video</a>
+      <a href="#data">The Data</a>
+      <a href="app.html">Play the App</a>
+    </nav>
+  </div>
+
+  <div class="hero">
+    <img class="hero-ball" src="images/baseball.svg" alt="A baseball with red stitching">
+    <div class="hero-text">
+      <p class="eyebrow">A hobby page</p>
+      <h1>Between the Lines</h1>
+      <p class="tagline">Nine innings, 108 stitches, and the slowest-moving sport I can't stop watching.</p>
+    </div>
+  </div>
+
+  <main class="page">
+
+    <div class="card intro">
+      <h2>Why baseball?</h2>
+      <p>
+        Baseball is the only major sport without a game clock deciding the finish. A game ends when
+        the outs run out, not the minutes. That gives every at-bat a little drama of its own:
+        a pitcher and a hitter, sixty feet six inches apart, each trying to guess what the other
+        will do next.
+      </p>
+      <p>
+        I love the strategy underneath the calm. Every pitch changes the math: where the fielders
+        stand, whether a runner should steal, whether the manager walks to the mound. This page is
+        a quick tour of the game for anyone who has ever wondered what's actually going on out there.
+      </p>
+    </div>
+
+    <div class="card" id="basics">
+      <h2>How a game works, step by step</h2>
+      <ol class="steps">
+        <li>
+          <strong>Two teams take turns.</strong> The visiting team bats in the top of each inning and
+          the home team bats in the bottom.
+        </li>
+        <li>
+          <strong>The pitcher throws, the batter tries to hit.</strong> Each pitch ends in one of these:
+          <ul>
+            <li>A <em>strike</em>: swung at and missed, or a good pitch taken. Three strikes is an out.</li>
+            <li>A <em>ball</em>: a pitch outside the strike zone. Four balls and the batter walks to first.</li>
+            <li>A <em>foul</em>: counts as a strike, but can't be strike three (except on a bunt).</li>
+            <li>A <em>ball in play</em>: the defense tries to turn it into an out.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Runners advance around four bases.</strong> The bases sit 90 feet apart. Touch all
+          four and come home, and your team scores a run.
+        </li>
+        <li>
+          <strong>Three outs end the half-inning.</strong> Then the teams switch sides.
+        </li>
+        <li>
+          <strong>Nine innings make a game.</strong> If it's tied after nine, the teams keep playing
+          extra innings until someone leads at the end of one.
+        </li>
+      </ol>
+    </div>
+
+    <div class="card split" id="positions">
+      <div class="split-text">
+        <h2>The nine positions</h2>
+        <p>
+          Scorekeepers give every defensive position a number. That's why a double play from
+          shortstop to second to first is written as <span class="score">6-4-3</span>.
+        </p>
+        <table class="positions">
+          <tr><th>#</th><th>Position</th><th>#</th><th>Position</th></tr>
+          <tr><td>1</td><td>Pitcher</td><td>6</td><td>Shortstop</td></tr>
+          <tr><td>2</td><td>Catcher</td><td>7</td><td>Left field</td></tr>
+          <tr><td>3</td><td>First base</td><td>8</td><td>Center field</td></tr>
+          <tr><td>4</td><td>Second base</td><td>9</td><td>Right field</td></tr>
+          <tr><td>5</td><td>Third base</td><td></td><td></td></tr>
+        </table>
+      </div>
+      <div class="split-image">
+        <img src="images/diamond.svg" alt="Diagram of a baseball field with each defensive position numbered 1 through 9">
+        <p class="caption">The diamond, with each fielder's scorebook number.</p>
+      </div>
+    </div>
+
+    <div class="card" id="video">
+      <h2>New to the game? Start here</h2>
+      <p>This short explainer covers the rules better than any rulebook I've read.</p>
+      <div class="video-wrap">
+        <iframe
+          src="https://www.youtube.com/embed/skOsApsF0jQ"
+          title="The Rules of Baseball - EXPLAINED!"
+          frameborder="0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen></iframe>
+      </div>
+      <p class="caption">Video: "The Rules of Baseball – EXPLAINED!" by Ninh Ly on YouTube.</p>
+    </div>
+
+    <div class="card" id="data">
+      <h2>Follow the money</h2>
+      <p>
+        Baseball might be the most stat-obsessed sport on earth, so a data view fits right in.
+        This interactive Tableau dashboard tracks the average and minimum MLB player salaries
+        over two decades. Hover over the lines to explore the numbers.
+      </p>
+      <div class="tableau-wrap">
+        <iframe
+          src="https://public.tableau.com/views/MajorLeagueBasketballSalaries/MLBDashboard?:embed=y&:showVizHome=no&:display_count=no&:toolbar=bottom"
+          title="Interactive Tableau dashboard of MLB average and minimum salaries"
+          allowfullscreen></iframe>
+      </div>
+      <p class="caption">
+        Dashboard by Victory Omovrah on
+        <a href="https://public.tableau.com/app/profile/victory4333/viz/MajorLeagueBasketballSalaries/MLBDashboard" target="_blank" rel="noopener">Tableau Public</a>.
+      </p>
+    </div>
+
+    <div class="card app-teaser">
+      <h2>Step up to the plate</h2>
+      <p>I built a small baseball web app with some help from AI. Give it a try.</p>
+      <a class="button" href="app.html">Play the baseball app &rarr;</a>
+    </div>
+
+  </main>
+
+  <div class="footer">
+    <p><a href="#top">&uarr; Back to top</a> &nbsp;|&nbsp; <a href="../index.html">Professional site</a></p>
+    <p class="small">Hand-coded from a blank HTML file. Images are original illustrations.</p>
+  </div>
+
+</body>
+</html>
